@@ -310,12 +310,12 @@ const LandingPage = () => {
                   high-impact housing opportunities across Rwanda.
                 </p>
                 <div className="mt-8 flex flex-wrap gap-4">
-                  <a
-                    href="#invest"
+                  <Link
+                    to="/groups/create"
                     className="inline-flex items-center rounded-pill bg-white px-5 py-3 text-sm font-semibold text-primary shadow-card transition duration-cozy ease-cozy hover:-translate-y-0.5 hover:bg-sunshine hover:text-slate-900"
                   >
                     Start Investing
-                  </a>
+                  </Link>
                   <a
                     href="#about"
                     className="inline-flex items-center rounded-pill border border-white/40 px-5 py-3 text-sm font-semibold text-white transition duration-cozy ease-cozy hover:border-white hover:bg-white/10"
@@ -428,23 +428,25 @@ const LandingPage = () => {
                 <h2 className="mt-5 text-3xl font-semibold text-slate-900 sm:text-4xl">
                   A Rwandan initiative for affordable, sustainable housing.
                 </h2>
-                <p className="mt-6 text-base text-slate-600">
+                <div className="mt-6 space-y-4 text-base text-slate-600">
                   {/* Urban Evolution Group is dedicated to building resilient
                   communities through collaborative housing investment models.
                   We believe that everyone deserves accessible, dignified homes
                   with shared benefits for residents, investors, and the
                   environment. */}
-                  Urban Evolution Group through TURANEZA App is building
-                  Rwanda’s next generation of affordable housing where dignity,
-                  community, and sustainability come first.
-                  <p className="mt-4 text-base text-slate-600">
+                  <p>
+                    Urban Evolution Group through TURANEZA App is building
+                    Rwanda’s next generation of affordable housing where dignity,
+                    community, and sustainability come first.
+                  </p>
+                  <p>
                     We organize collaborative investment groups that turn shared
                     contributions into real homes, real ownership, and real
                     progress. With trusted local partners and energy-smart
                     design, we create inclusive communities that benefit
                     residents, investors, and the environment for years to come.
                   </p>
-                </p>
+                </div>
                 <p className="mt-4 text-base text-slate-600">
                   By combining cooperative financing, local partnerships, and
                   smart design, we deliver space-efficient developments that are

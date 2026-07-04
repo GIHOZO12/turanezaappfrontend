@@ -15,6 +15,7 @@ export const InvestorContext = createContext({
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', to: '/dashboard', translationKey: 'nav.dashboard' },
   { key: 'groups', label: 'Groups', to: '/groups', translationKey: 'nav.groups' },
+  { key: 'plots', label: 'Plots', to: '/plots', translationKey: 'nav.plots' },
   { key: 'properties', label: 'Properties', to: '/properties', translationKey: 'nav.properties' },
   { key: 'investments', label: 'Investments', to: '/investments', translationKey: 'nav.investments' },
   { key: 'legal', label: 'Legal', to: '/legal', translationKey: 'nav.legal' },

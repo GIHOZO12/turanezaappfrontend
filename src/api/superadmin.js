@@ -245,3 +245,50 @@ export const previewComplianceSubmission = (id) =>
     headers: withAuthHeaders(),
     responseType: 'blob',
   });
+
+export const fetchPlotSubmissionsForReview = (params = '') =>
+  apiRequest(`/api/v1/super-admin/plots/${params}`, {
+    method: 'GET',
+    headers: withAuthHeaders(),
+  });
+
+export const approvePlotSubmission = (id, payload = {}) =>
+  apiRequest(`/api/v1/super-admin/plots/${id}/approve/`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    headers: withAuthHeaders(),
+  });
+
+export const rejectPlotSubmission = (id, payload = {}) =>
+  apiRequest(`/api/v1/super-admin/plots/${id}/reject/`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    headers: withAuthHeaders(),
+  });
+
+export const previewPlotOwnershipProof = (id) =>
+  apiRequest(`/api/v1/super-admin/plots/${id}/preview/`, {
+    method: 'GET',
+    headers: withAuthHeaders(),
+    responseType: 'blob',
+  });
+
+export const fetchPlotJoinRequests = (params = '') =>
+  apiRequest(`/api/v1/super-admin/plot-join-requests/${params}`, {
+    method: 'GET',
+    headers: withAuthHeaders(),
+  });
+
+export const approvePlotJoinRequest = (id, payload = {}) =>
+  apiRequest(`/api/v1/super-admin/plot-join-requests/${id}/approve/`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    headers: withAuthHeaders(),
+  });
+
+export const rejectPlotJoinRequest = (id, payload = {}) =>
+  apiRequest(`/api/v1/super-admin/plot-join-requests/${id}/reject/`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    headers: withAuthHeaders(),
+  });

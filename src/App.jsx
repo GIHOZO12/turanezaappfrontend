@@ -8,6 +8,8 @@ import GroupChatPage from "./pages/GroupChatPage";
 import CreateGroupPage from "./pages/CreateGroupPage";
 import JoinGroupPage from "./pages/JoinGroupPage";
 import GroupAdminPortalPage from "./pages/GroupAdminPortalPage";
+import PlotsPage from "./pages/PlotsPage";
+import JoinPlotPage from "./pages/JoinPlotPage";
 import LandingPage from "./pages/LandingPage";
 import StoryDetailPage from "./pages/StoryDetailPage";
 import HousingDetailPage from "./pages/HousingDetailPage";
@@ -32,6 +34,7 @@ import SuperAdminGroupsPage from "./pages/SuperAdminGroupsPage";
 import SuperAdminChatsPage from "./pages/SuperAdminChatsPage";
 import SuperAdminAuditLogsPage from "./pages/SuperAdminAuditLogsPage";
 import SuperAdminCompliancePage from "./pages/SuperAdminCompliancePage";
+import SuperAdminPlotsPage from "./pages/SuperAdminPlotsPage";
 import HelpChatWidget from "./components/HelpChatWidget";
 
 const App = () => {
@@ -50,6 +53,8 @@ const App = () => {
         <Route path="/groups/:groupId/join" element={<JoinGroupPage />} />
         <Route path="/groups/:groupId/admin" element={<GroupAdminPortalPage />} />
         <Route path="/groups/:groupId/chat" element={<GroupChatPage />} />
+        <Route path="/plots" element={<PlotsPage />} />
+        <Route path="/plots/:plotId/join" element={<JoinPlotPage />} />
         <Route path="/investments" element={<InvestmentsPage />} />
         <Route path="/investments/:investmentId" element={<InvestmentDetailPage />} />
         <Route path="/properties" element={<PropertiesPage />} />
@@ -68,6 +73,7 @@ const App = () => {
         <Route path="/super-admin/payments/:proofId" element={<SuperAdminPaymentReviewPage />} />
         <Route path="/super-admin/users" element={<SuperAdminUsersPage />} />
         <Route path="/super-admin/compliance" element={<SuperAdminCompliancePage />} />
+        <Route path="/super-admin/plots" element={<SuperAdminPlotsPage />} />
         <Route path="/super-admin/groups" element={<SuperAdminGroupsPage />} />
         <Route path="/super-admin/chats" element={<SuperAdminChatsPage />} />
         <Route path="/super-admin/audit-logs" element={<SuperAdminAuditLogsPage />} />

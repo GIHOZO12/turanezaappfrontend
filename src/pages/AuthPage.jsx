@@ -58,6 +58,19 @@ const journeyFeatureCards = [
 
 const normaliseTier = (role) => membershipStages.find((stage) => stage.id === role)?.id || "member";
 
+const getPostLoginRoute = (user) => {
+  if (!user) return "/dashboard";
+  if (user.is_super_admin) return "/super-admin";
+  if (user.role === "admin" || user.role === "compliance" || user.is_staff || user.is_superuser) {
+    return "/admin/dashboard";
+  }
+  return "/dashboard";
+};
+
+// Only allow same-site relative paths (e.g. "/groups/create"), never an absolute
+// or protocol-relative URL, to avoid an open-redirect via a crafted ?next= value.
+const isSafeNextPath = (path) => Boolean(path) && path.startsWith("/") && !path.startsWith("//") && !path.includes("://");
+
 const GoogleIcon = () => (
   <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">
     <path fill="#EA4335" d="M24 9.5c3.3 0 6.3 1.2 8.6 3.2l6.4-6.4C34.8 2.4 29.7 0 24 0 14.6 0 6.5 5.4 2.6 13.3l7.5 5.8C12 13.5 17.6 9.5 24 9.5z" />
@@ -295,6 +308,8 @@ const AuthPage = () => {
   const resetToken = queryParams.get("token") || "";
   const resetEmailFromQuery = queryParams.get("email") || "";
   const isResetConfirmation = Boolean(resetUid && resetToken);
+  const nextPath = queryParams.get("next") || "";
+  const resolvePostLoginRoute = (user) => (isSafeNextPath(nextPath) ? nextPath : getPostLoginRoute(user));
 
   const [mode, setMode] = useState("login");
   const [activeTier, setActiveTier] = useState("member");
@@ -319,7 +334,7 @@ const AuthPage = () => {
   const verificationInputRef = useRef(null);
   const googleButtonRef = useRef(null);
   const googleScriptLoadedRef = useRef(false);
-  const googleClientId = process.env.REACT_APP_GOOGLE_CLIENT_ID;
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
   useEffect(() => {
     const requestedMode = queryParams.get("mode");
@@ -346,7 +361,7 @@ const AuthPage = () => {
   }, []);
 
   useEffect(() => {
-    if (profile && !needsVerification) navigate("/dashboard", { replace: true });
+    if (profile && !needsVerification) navigate(resolvePostLoginRoute(profile), { replace: true });
   }, [profile, needsVerification, navigate]);
 
   useEffect(() => {
@@ -416,11 +431,11 @@ const AuthPage = () => {
       await signupUser({
         full_name: signupForm.fullName.trim(),
         email: signupForm.email.trim(),
-        phone: signupForm.phone.trim(),
+        phone: signupForm.phone.replace(/\D/g, ""),
         password: signupForm.password,
       });
       const refreshed = await captureProfile();
-      if (refreshed) return navigate("/dashboard", { replace: true });
+      if (refreshed) return navigate(resolvePostLoginRoute(refreshed), { replace: true });
       setPendingEmail(signupForm.email.trim());
       setNeedsVerification(true);
       setVerificationCode("");
@@ -440,7 +455,7 @@ const AuthPage = () => {
       await loginUser({ email: loginForm.email.trim(), password: loginForm.password });
       const refreshed = await captureProfile();
       setNeedsVerification(false);
-      if (refreshed) navigate("/dashboard", { replace: true });
+      if (refreshed) navigate(resolvePostLoginRoute(refreshed), { replace: true });
     } catch (error) {
       const message = (error?.message || "").toLowerCase();
       if (message.includes("verification")) {
@@ -508,7 +523,7 @@ const AuthPage = () => {
       await verifyEmail({ email: pendingEmail, code: verificationCode.trim() });
       const refreshed = await captureProfile();
       setNeedsVerification(false);
-      if (refreshed) navigate("/dashboard", { replace: true });
+      if (refreshed) navigate(resolvePostLoginRoute(refreshed), { replace: true });
     } catch (error) {
       setFeedback({ type: "error", message: extractErrorMessage(error, "Invalid verification code.") });
     } finally {
@@ -530,7 +545,7 @@ const AuthPage = () => {
   };
 
   const handleGoogleAuth = () => {
-    const base = process.env.REACT_APP_API_BASE_URL || "";
+    const base = import.meta.env.VITE_API_BASE_URL || "";
     window.location.href = `${base}/api/v1/users/google/login/`;
   };
 
@@ -544,7 +559,7 @@ const AuthPage = () => {
         await loginWithGoogle({ credential: response.credential, mode });
         const refreshed = await captureProfile();
         setNeedsVerification(false);
-        if (refreshed) navigate("/dashboard", { replace: true });
+        if (refreshed) navigate(resolvePostLoginRoute(refreshed), { replace: true });
       } catch (error) {
         setFeedback({ type: "error", message: extractErrorMessage(error, "Google sign-in failed.") });
       } finally {

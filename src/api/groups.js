@@ -74,3 +74,24 @@ export const fetchGroupPlanSuggestions = (groupId, payload) =>
     method: 'POST',
     body: JSON.stringify(payload),
   });
+
+export const submitPlotSubmission = (formData) =>
+  apiRequest(`${GROUPS_ROOT}/plots/`, {
+    method: 'POST',
+    body: formData,
+  });
+
+export const fetchApprovedPlots = () =>
+  apiRequest(`${GROUPS_ROOT}/plots/`, {
+    method: 'GET',
+  });
+
+export const fetchMyPlotSubmissions = () =>
+  apiRequest(`${GROUPS_ROOT}/plots/${toQueryString({ mine: 'true' })}`, {
+    method: 'GET',
+  });
+
+export const fetchPlotById = (plotId) =>
+  apiRequest(`${GROUPS_ROOT}/plots/${plotId}/`, {
+    method: 'GET',
+  });

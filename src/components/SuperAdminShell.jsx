@@ -55,6 +55,9 @@ const SuperAdminShell = ({ title, subtitle, actions, children }) => {
         <NavLink to="/super-admin/groups" className={navLinkClass}>
           Groups
         </NavLink>
+        <NavLink to="/super-admin/plots" className={navLinkClass}>
+          Plots
+        </NavLink>
             <NavLink to="/super-admin/chats" className={navLinkClass}>
               Chats
             </NavLink>

@@ -164,10 +164,10 @@ const DashboardPage = () => {
 
   const quickActions = [
     {
-      label: 'Create New Group',
-      requiresInvestor: false,
-      requiresDeposit: true,
-      onClick: () => navigate('/groups/create'),
+      // label: 'Create New Group',
+      // requiresInvestor: false,
+      // requiresDeposit: true,
+      // onClick: () => navigate('/groups/create'),
     },
     {
       label: 'Browse Properties',
@@ -235,13 +235,13 @@ const DashboardPage = () => {
               {!depositPaid ? <span className="text-white/80">Pay within 30 days to unlock investor actions.</span> : null}
             </div>
             <div className="mt-6 flex flex-wrap gap-4">
-              <button
+              {/* <
                 type="button"
                 onClick={() => handleQuickAction(quickActions[0])}
                 className="inline-flex items-center justify-center rounded-pill bg-white px-5 py-2 text-sm font-semibold text-primary shadow-sm transition duration-cozy ease-cozy hover:bg-white/90"
               >
-                Create New Group
-              </button>
+                {/* Create New Group */}
+              
               <button
                 type="button"
                 onClick={() => handleQuickAction(quickActions[1])}

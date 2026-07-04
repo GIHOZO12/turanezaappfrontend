@@ -1,15 +1,27 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   submitLandingContactForm,
   submitLandingInvestmentInterest,
 } from "../api/superadmin";
+import { fetchCurrentUser, logoutUser } from "../api/users";
 import {
   housingOptions,
   navigationLinks,
   storyHighlights,
   testimonials,
 } from "../data/landingContent";
+
+const PLOT_FORM_PATH = "/groups/create";
+
+const getDashboardRoute = (user) => {
+  if (!user) return "/dashboard";
+  if (user.is_super_admin) return "/super-admin";
+  if (user.role === "admin" || user.role === "compliance" || user.is_staff || user.is_superuser) {
+    return "/admin/dashboard";
+  }
+  return "/dashboard";
+};
 
 const initialInvestmentForm = {
   full_name: "",
@@ -28,6 +40,9 @@ const initialContactForm = {
 };
 
 const LandingPage = () => {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [loadingUser, setLoadingUser] = useState(true);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [investmentForm, setInvestmentForm] = useState(initialInvestmentForm);
   const [contactForm, setContactForm] = useState(initialContactForm);
@@ -43,6 +58,76 @@ const LandingPage = () => {
     success: "",
     error: "",
   });
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const userMenuRef = useRef(null);
+
+  useEffect(() => {
+    let mounted = true;
+    fetchCurrentUser()
+      .then((response) => {
+        if (mounted) {
+          setUser(response);
+        }
+      })
+      .catch(() => {
+        if (mounted) {
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        if (mounted) {
+          setLoadingUser(false);
+        }
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const userInitials = (user?.full_name || user?.email || "UEG")
+    .split(" ")
+    .map((part) => part.charAt(0).toUpperCase())
+    .slice(0, 2)
+    .join("");
+  const userRoleLabel = user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : "Member";
+
+  const handleGoToDashboard = () => {
+    setUserMenuOpen(false);
+    navigate(getDashboardRoute(user));
+  };
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logoutUser();
+    } catch (error) {
+      // ignore — still clear local state and send them to the login page
+    } finally {
+      setLoggingOut(false);
+      setUserMenuOpen(false);
+      setUser(null);
+      navigate("/auth", { replace: true });
+    }
+  };
+
+  const handleStartInvesting = () => {
+    if (!loadingUser && !user) {
+      navigate(`/auth?next=${encodeURIComponent(PLOT_FORM_PATH)}`);
+      return;
+    }
+    navigate(PLOT_FORM_PATH);
+  };
 
   const validateInvestmentForm = () => {
     const errors = {};
@@ -208,18 +293,60 @@ const LandingPage = () => {
               })}
             </nav>
             <div className="hidden items-center gap-3 lg:flex">
-              <Link
-                to="/auth?mode=login"
-                className="rounded-pill border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition duration-cozy ease-cozy hover:border-primary/60 hover:text-primary"
-              >
-                Login
-              </Link>
-              <Link
-                to="/auth?mode=signup"
-                className="rounded-pill bg-primary px-5 py-2 text-sm font-semibold text-white shadow-card transition duration-cozy ease-cozy hover:-translate-y-0.5 hover:bg-primary/90"
-              >
-                Sign Up
-              </Link>
+              {!loadingUser && user ? (
+                <div className="relative" ref={userMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setUserMenuOpen((prev) => !prev)}
+                    className="flex items-center gap-3 rounded-pill border border-slate-200 bg-white px-3 py-2 text-left transition duration-cozy ease-cozy hover:border-primary/60"
+                  >
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
+                      {userInitials}
+                    </span>
+                    <span className="pr-1">
+                      <span className="block text-sm font-semibold text-slate-900">
+                        {user.full_name || user.email}
+                      </span>
+                      <span className="block text-xs text-slate-500">{userRoleLabel}</span>
+                    </span>
+                  </button>
+
+                  {userMenuOpen ? (
+                    <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-slate-100 bg-white py-2 shadow-xl">
+                      <button
+                        type="button"
+                        onClick={handleGoToDashboard}
+                        className="block w-full px-4 py-2 text-left text-sm font-semibold text-slate-700 transition hover:bg-primary/10 hover:text-primary"
+                      >
+                        Go to Dashboard
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        disabled={loggingOut}
+                        className="block w-full px-4 py-2 text-left text-sm font-semibold text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {loggingOut ? "Logging out..." : "Logout"}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <>
+                  <Link
+                    to="/auth?mode=login"
+                    className="rounded-pill border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition duration-cozy ease-cozy hover:border-primary/60 hover:text-primary"
+                  >
+                    Login
+                  </Link>
+                  <Link
+                    to="/auth?mode=signup"
+                    className="rounded-pill bg-primary px-5 py-2 text-sm font-semibold text-white shadow-card transition duration-cozy ease-cozy hover:-translate-y-0.5 hover:bg-primary/90"
+                  >
+                    Sign Up
+                  </Link>
+                </>
+              )}
             </div>
             <button
               type="button"
@@ -260,22 +387,59 @@ const LandingPage = () => {
                   </a>
                 );
               })}
-              <div className="mt-2 flex gap-3">
-                <Link
-                  to="/auth?mode=login"
-                  className="flex-1 rounded-lg border border-slate-200 px-4 py-3 text-center text-sm font-semibold text-slate-600 transition duration-cozy ease-cozy hover:border-primary/60 hover:text-primary"
-                  onClick={() => setIsMobileNavOpen(false)}
-                >
-                  Login
-                </Link>
-                <Link
-                  to="/auth?mode=signup"
-                  className="flex-1 rounded-lg bg-primary px-4 py-3 text-center text-sm font-semibold text-white transition duration-cozy ease-cozy hover:bg-primary/90"
-                  onClick={() => setIsMobileNavOpen(false)}
-                >
-                  Sign Up
-                </Link>
-              </div>
+              {!loadingUser && user ? (
+                <div className="mt-2 space-y-2 rounded-lg border border-slate-100 bg-porcelain p-3">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
+                      {userInitials}
+                    </span>
+                    <span>
+                      <span className="block text-sm font-semibold text-slate-900">
+                        {user.full_name || user.email}
+                      </span>
+                      <span className="block text-xs text-slate-500">{userRoleLabel}</span>
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileNavOpen(false);
+                      handleGoToDashboard();
+                    }}
+                    className="w-full rounded-lg bg-primary px-4 py-3 text-center text-sm font-semibold text-white transition duration-cozy ease-cozy hover:bg-primary/90"
+                  >
+                    Go to Dashboard
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileNavOpen(false);
+                      handleLogout();
+                    }}
+                    disabled={loggingOut}
+                    className="w-full rounded-lg border border-rose-200 px-4 py-3 text-center text-sm font-semibold text-rose-600 transition duration-cozy ease-cozy hover:border-rose-400 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {loggingOut ? "Logging out..." : "Logout"}
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-2 flex gap-3">
+                  <Link
+                    to="/auth?mode=login"
+                    className="flex-1 rounded-lg border border-slate-200 px-4 py-3 text-center text-sm font-semibold text-slate-600 transition duration-cozy ease-cozy hover:border-primary/60 hover:text-primary"
+                    onClick={() => setIsMobileNavOpen(false)}
+                  >
+                    Login
+                  </Link>
+                  <Link
+                    to="/auth?mode=signup"
+                    className="flex-1 rounded-lg bg-primary px-4 py-3 text-center text-sm font-semibold text-white transition duration-cozy ease-cozy hover:bg-primary/90"
+                    onClick={() => setIsMobileNavOpen(false)}
+                  >
+                    Sign Up
+                  </Link>
+                </div>
+              )}
             </nav>
           </div>
         </header>
@@ -310,12 +474,13 @@ const LandingPage = () => {
                   high-impact housing opportunities across Rwanda.
                 </p>
                 <div className="mt-8 flex flex-wrap gap-4">
-                  <Link
-                    to="/groups/create"
+                  <button
+                    type="button"
+                    onClick={handleStartInvesting}
                     className="inline-flex items-center rounded-pill bg-white px-5 py-3 text-sm font-semibold text-primary shadow-card transition duration-cozy ease-cozy hover:-translate-y-0.5 hover:bg-sunshine hover:text-slate-900"
                   >
-                    Start Investing
-                  </Link>
+                    Register a plot
+                  </button>
                   <a
                     href="#about"
                     className="inline-flex items-center rounded-pill border border-white/40 px-5 py-3 text-sm font-semibold text-white transition duration-cozy ease-cozy hover:border-white hover:bg-white/10"

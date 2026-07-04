@@ -292,3 +292,17 @@ export const rejectPlotJoinRequest = (id, payload = {}) =>
     body: JSON.stringify(payload),
     headers: withAuthHeaders(),
   });
+
+export const previewJoinRequestProofOfFunds = (id) =>
+  apiRequest(`/api/v1/super-admin/plot-join-requests/${id}/preview-proof-of-funds/`, {
+    method: 'GET',
+    headers: withAuthHeaders(),
+    responseType: 'blob',
+  });
+
+export const previewJoinRequestCriminalRecord = (id) =>
+  apiRequest(`/api/v1/super-admin/plot-join-requests/${id}/preview-criminal-record/`, {
+    method: 'GET',
+    headers: withAuthHeaders(),
+    responseType: 'blob',
+  });

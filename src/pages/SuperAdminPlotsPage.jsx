@@ -6,6 +6,8 @@ import {
   fetchPlotJoinRequests,
   fetchPlotSubmissionsForReview,
   fetchSuperAdminMe,
+  previewJoinRequestCriminalRecord,
+  previewJoinRequestProofOfFunds,
   previewPlotOwnershipProof,
   rejectPlotJoinRequest,
   rejectPlotSubmission,
@@ -25,8 +27,8 @@ const SuperAdminPlotsPage = () => {
   const navigate = useNavigate();
   const [plots, setPlots] = useState([]);
   const [joinRequests, setJoinRequests] = useState([]);
-  const [plotStatusFilter, setPlotStatusFilter] = useState('pending');
-  const [joinStatusFilter, setJoinStatusFilter] = useState('pending');
+  const [plotStatusFilter, setPlotStatusFilter] = useState('');
+  const [joinStatusFilter, setJoinStatusFilter] = useState('');
   const [reason, setReason] = useState('');
   const [selectedPlot, setSelectedPlot] = useState(null);
   const [selectedJoinRequest, setSelectedJoinRequest] = useState(null);
@@ -70,16 +72,20 @@ const SuperAdminPlotsPage = () => {
     load();
   }, [load]);
 
-  const openOwnershipProof = async (id) => {
+  const openDocument = async (fetcher, id, errorMessage) => {
     try {
-      const blob = await previewPlotOwnershipProof(id);
+      const blob = await fetcher(id);
       const url = window.URL.createObjectURL(blob);
       window.open(url, '_blank');
       setTimeout(() => window.URL.revokeObjectURL(url), 2000);
     } catch (err) {
-      setError(err.message || 'Unable to open ownership proof.');
+      setError(err.message || errorMessage);
     }
   };
+
+  const openOwnershipProof = (id) => openDocument(previewPlotOwnershipProof, id, 'Unable to open ownership proof.');
+  const openProofOfFunds = (id) => openDocument(previewJoinRequestProofOfFunds, id, 'Unable to open proof of funds.');
+  const openCriminalRecord = (id) => openDocument(previewJoinRequestCriminalRecord, id, 'Unable to open criminal record.');
 
   const handleApprovePlot = async (id) => {
     try {
@@ -271,7 +277,7 @@ const SuperAdminPlotsPage = () => {
                 >
                   <div>
                     <p className="text-sm font-semibold text-slate-900">
-                      {request.user_name || request.user_email} · {request.plot_name}
+                      {request.user_name || request.user_email} · {request.plot_name || request.group_name}
                     </p>
                     <p className="text-xs text-slate-500">
                       {request.occupation} · Submitted {new Date(request.created_at).toLocaleString()}
@@ -308,7 +314,9 @@ const SuperAdminPlotsPage = () => {
               <h3 className="text-lg font-semibold text-slate-900">
                 Review request: {selectedJoinRequest.user_name || selectedJoinRequest.user_email}
               </h3>
-              <p className="text-xs text-slate-500">Plot: {selectedJoinRequest.plot_name}</p>
+              <p className="text-xs text-slate-500">
+                {selectedJoinRequest.plot_name ? 'Plot' : 'Group'}: {selectedJoinRequest.plot_name || selectedJoinRequest.group_name}
+              </p>
             </div>
             <button
               type="button"
@@ -318,10 +326,76 @@ const SuperAdminPlotsPage = () => {
               Close
             </button>
           </div>
-          <p className="mt-3 text-sm text-slate-600">{selectedJoinRequest.motivation}</p>
           <p className="mt-1 text-xs text-slate-400">
             Approving adds this applicant as a member of the plot's investment group.
           </p>
+
+          <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-slate-100 bg-slate-50 p-4 text-xs sm:grid-cols-3">
+            {[
+              ['Full name', selectedJoinRequest.name],
+              ['Email', selectedJoinRequest.email],
+              ['Phone', selectedJoinRequest.phone_number],
+              ['Location', selectedJoinRequest.location],
+              ['Age', selectedJoinRequest.age ?? '—'],
+              ['Gender', selectedJoinRequest.gender_label],
+              ['Occupation', selectedJoinRequest.occupation_label],
+              ['ID / Passport number', selectedJoinRequest.id_number],
+              ['Has invested before', selectedJoinRequest.has_experience ? 'Yes' : 'No'],
+              ['Funds available now', selectedJoinRequest.financial_ready ? 'Yes' : 'No'],
+              ['Understands commitment', selectedJoinRequest.understands_commitment ? 'Yes' : 'No'],
+              ['Confirms commitment', selectedJoinRequest.commitment_confirmation ? 'Yes' : 'No'],
+              ['Installment plan', selectedJoinRequest.installment_option_label],
+              ['Payment deadline', selectedJoinRequest.payment_deadline || '—'],
+              ['Application fee paid', selectedJoinRequest.application_fee_paid ? 'Yes' : 'No'],
+              ['Has co-investors', selectedJoinRequest.has_co_investors],
+              ['Discussed with network', selectedJoinRequest.discussed_with_network],
+              ['Comfortable with network', selectedJoinRequest.comfortable_with_network ? 'Yes' : 'No'],
+              ['Goal alignment', selectedJoinRequest.goal_alignment],
+              ['Preferred communication', (selectedJoinRequest.communication_channels || []).join(', ') || '—'],
+              ['Meeting preference', selectedJoinRequest.meeting_preference_label],
+              ['Consent acknowledged', selectedJoinRequest.consent_acknowledged ? 'Yes' : 'No'],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt className="font-semibold uppercase tracking-wide text-slate-400">{label}</dt>
+                <dd className="mt-0.5 font-medium text-slate-800">{value ?? '—'}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="mt-4 space-y-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Motivation</p>
+              <p className="mt-1 text-sm text-slate-600">{selectedJoinRequest.motivation || '—'}</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Skills / value offered</p>
+              <p className="mt-1 text-sm text-slate-600">{selectedJoinRequest.skills || '—'}</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Notes on file</p>
+              <p className="mt-1 text-sm text-slate-600">{selectedJoinRequest.notes || '—'}</p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-3 text-xs">
+            <button
+              type="button"
+              onClick={() => openProofOfFunds(selectedJoinRequest.id)}
+              disabled={!selectedJoinRequest.proof_of_funds_preview_url}
+              className="rounded-pill bg-slate-900 px-4 py-2 font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+            >
+              {selectedJoinRequest.proof_of_funds_preview_url ? 'View proof of funds' : 'No proof of funds uploaded'}
+            </button>
+            <button
+              type="button"
+              onClick={() => openCriminalRecord(selectedJoinRequest.id)}
+              disabled={!selectedJoinRequest.criminal_record_preview_url}
+              className="rounded-pill bg-slate-900 px-4 py-2 font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+            >
+              {selectedJoinRequest.criminal_record_preview_url ? 'View criminal record' : 'No criminal record uploaded'}
+            </button>
+          </div>
+
           <textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}

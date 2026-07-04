@@ -23,6 +23,13 @@ const STATUS_BADGES = {
   mixed: { label: 'Rent & sale', tone: 'bg-amber-50 text-amber-700' },
 };
 
+// Construction/lifecycle stage badge, independent of listing (rent/sale) status.
+const PROJECT_STATUS_BADGES = {
+  funding: { label: 'Funding', tone: 'bg-amber-50 text-amber-700' },
+  active: { label: 'Under construction', tone: 'bg-sky-50 text-sky-700' },
+  completed: { label: 'Completed', tone: 'bg-emerald-50 text-emerald-700' },
+};
+
 // Dropdown values controlling the "type" filter row.
 const PROPERTY_TYPE_FILTERS = [
   { value: 'all', label: 'All types' },
@@ -75,6 +82,10 @@ const normaliseList = (payload) => {
 // Reusable component that renders the rich card UI for a single property.
 const PropertyCard = ({ property, onViewDetails }) => {
   const badge = STATUS_BADGES[property.listing_status] || STATUS_BADGES.occupied;
+  const projectStatusBadge = PROJECT_STATUS_BADGES[property.status] || {
+    label: property.status_display || 'In progress',
+    tone: 'bg-slate-100 text-slate-600',
+  };
   const typeLabel = PROPERTY_TYPE_LABELS[property.property_type] || 'Multi-family';
   const roiValue = Number(property.roi_percent || 0);
   const occupancy = Number(property.occupancy_rate || 0);
@@ -114,7 +125,14 @@ const PropertyCard = ({ property, onViewDetails }) => {
 
       <div className="flex flex-1 flex-col p-6">
         <div className="flex flex-col gap-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary">Completed asset</p>
+          <span
+            className={clsx(
+              'inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest',
+              projectStatusBadge.tone,
+            )}
+          >
+            {projectStatusBadge.label}
+          </span>
           <h3 className="text-xl font-semibold text-slate-900">{property.name}</h3>
           <p className="text-sm text-slate-500">{property.location || 'Location TBA'}</p>
         </div>
@@ -236,7 +254,7 @@ const PropertiesPage = () => {
         setLastUpdated(new Date());
       } catch (err) {
         setListings([]);
-        setError(err.message || 'Unable to load finished properties right now.');
+        setError(err.message || 'Unable to load properties right now.');
       } finally {
         setLoading(false);
       }
@@ -332,10 +350,10 @@ const PropertiesPage = () => {
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.4em] text-primary">Property marketplace</p>
-            <h1 className="mt-3 text-3xl font-semibold text-slate-900">Finished buildings ready for rental or sale</h1>
+            <h1 className="mt-3 text-3xl font-semibold text-slate-900">Every property Urban Evolution Group manages</h1>
             <p className="mt-3 text-sm text-slate-600">
-              Explore stabilised assets that Urban Evolution Group manages on behalf of investor circles. Filter by
-              city, pricing, or availability to match your next household unit or cash-flow target.
+              From plots still raising capital to move-in ready buildings, explore every project Urban Evolution Group
+              manages on behalf of investor circles. Filter by city, pricing, or availability.
             </p>
           </div>
           <div className="grid gap-3 text-sm text-slate-600 sm:grid-cols-2">
@@ -358,7 +376,7 @@ const PropertiesPage = () => {
           </div>
         </div>
         <div className="mt-4 text-xs text-slate-400">
-          Updated {lastUpdated ? lastUpdated.toLocaleString() : 'today'} • Finished assets only
+          Updated {lastUpdated ? lastUpdated.toLocaleString() : 'today'} • All active projects
         </div>
       </section>
 
@@ -457,14 +475,14 @@ const PropertiesPage = () => {
         <div className="mt-10 flex justify-center">
           <div className="flex items-center gap-3 rounded-3xl bg-white px-6 py-4 text-sm font-medium text-slate-600 shadow-card">
             <span className="h-3 w-3 animate-ping rounded-full bg-primary" />
-            Fetching completed properties...
+            Fetching properties...
           </div>
         </div>
       ) : error ? (
         <div className="mt-10 rounded-3xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-600 shadow-card">{error}</div>
       ) : listings.length === 0 ? (
         <div className="mt-10 rounded-3xl border border-dashed border-slate-200 bg-white/80 p-8 text-center text-sm text-slate-500 shadow-card">
-          No finished buildings match the current filters. Adjust the search to discover more stabilised homes.
+          No properties match the current filters. Adjust the search to discover more opportunities.
         </div>
       ) : (
         <div className="mt-10 space-y-12">
